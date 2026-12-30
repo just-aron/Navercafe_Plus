@@ -10,6 +10,7 @@
 
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
+#import <objc/message.h>
 
 static NSString *const kLoadedDomain      = @"CafeTweakLoaded";
 static NSString *const kTabHiddenKey      = @"CafeTweak.tabBar.hidden";
@@ -280,9 +281,7 @@ static void Hook(Class cls, SEL sel, IMP imp) {
 static NSArray<NSDictionary *> *Rows(void) {
     return @[
         @{@"key": @"CafeTweak.ads",    @"mod": @"ads",    @"title": @"광고 제거",
-          @"detail": @"배너, 목록 사이 광고, 빈 공간, 카페홈 프로모션 배너"},
-        @{@"key": @"CafeTweak.webAds", @"mod": @"webAds", @"title": @"글 화면 광고 숨기기",
-          @"detail": @"게시글 하단 배너, 댓글 아래 광고"},
+          @"detail": @"배너, 목록 사이 광고, 빈 공간, 카페홈 프로모션 배너, 글 화면·댓글 광고"},
         @{@"key": @"CafeTweak.link",   @"mod": @"link",   @"title": @"외부 링크를 기본 브라우저로",
           @"detail": @"앱 안 웹 화면 대신 기본 브라우저로 열기 (네이버 주소 제외)"},
         @{@"key": @"CafeTweak.tabBar", @"mod": @"tabBar", @"title": @"탭바 커스터마이징",
@@ -388,6 +387,9 @@ static NSArray<NSDictionary *> *Rows(void) {
     UIAlertController *a = [UIAlertController alertControllerWithTitle:@"앱을 종료할까요?"
                                                                message:@"종료한 뒤 앱을 직접 다시 열면 설정이 적용돼요."
                                                         preferredStyle:UIAlertControllerStyleAlert];
+    if (self.navigationController) {
+        a.overrideUserInterfaceStyle = self.navigationController.overrideUserInterfaceStyle;
+    }
     [a addAction:[UIAlertAction actionWithTitle:@"취소" style:UIAlertActionStyleCancel handler:nil]];
     [a addAction:[UIAlertAction actionWithTitle:@"종료" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) {
         [[NSUserDefaults standardUserDefaults] synchronize];
@@ -413,11 +415,54 @@ static UIViewController *TopViewController(void) {
     return vc;
 }
 
-static void ShowSettings(void) {
+static UIUserInterfaceStyle CurrentCafeInterfaceStyle(UIView *container, UIViewController *top) {
+    @try {
+        Class dmClass = NSClassFromString(@"DarkMode");
+        if (dmClass) {
+            NSArray<NSString *> *boolSels = @[@"isDarkMode", @"isDarkModeEnabled", @"isEnabledDarkMode"];
+            for (NSString *selName in boolSels) {
+                SEL sel = NSSelectorFromString(selName);
+                if ([dmClass respondsToSelector:sel]) {
+                    BOOL isDark = ((BOOL (*)(id, SEL))objc_msgSend)(dmClass, sel);
+                    return isDark ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight;
+                }
+            }
+            for (NSString *instSelName in @[@"shared", @"sharedInstance", @"defaultManager"]) {
+                SEL instSel = NSSelectorFromString(instSelName);
+                if ([dmClass respondsToSelector:instSel]) {
+                    id inst = ((id (*)(id, SEL))objc_msgSend)(dmClass, instSel);
+                    if (!inst) continue;
+                    for (NSString *selName in boolSels) {
+                        SEL sel = NSSelectorFromString(selName);
+                        if ([inst respondsToSelector:sel]) {
+                            BOOL isDark = ((BOOL (*)(id, SEL))objc_msgSend)(inst, sel);
+                            return isDark ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight;
+                        }
+                    }
+                }
+            }
+        }
+    } @catch (NSException *e) {}
+
+    if (container && container.traitCollection.userInterfaceStyle != UIUserInterfaceStyleUnspecified) {
+        return container.traitCollection.userInterfaceStyle;
+    }
+    if (top && top.traitCollection.userInterfaceStyle != UIUserInterfaceStyleUnspecified) {
+        return top.traitCollection.userInterfaceStyle;
+    }
+    UIWindow *win = container.window ?: top.view.window;
+    if (win && win.overrideUserInterfaceStyle != UIUserInterfaceStyleUnspecified) {
+        return win.overrideUserInterfaceStyle;
+    }
+    return UIUserInterfaceStyleUnspecified;
+}
+
+static void ShowSettings(UIView *container) {
     if (gShowing) return;
     UIViewController *top = TopViewController();
     if (!top) return;
     UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:[[CTSettingsViewController alloc] init]];
+    nav.overrideUserInterfaceStyle = CurrentCafeInterfaceStyle(container, top);
     gShowing = nav;
     [top presentViewController:nav animated:YES completion:nil];
 }
@@ -471,7 +516,7 @@ static BOOL PointIsHomeTab(UIView *container, CGPoint p) {
     UIView *container = g.view;
     if (!PointIsHomeTab(container, [g locationInView:container])) return;
     [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium] impactOccurred];
-    ShowSettings();
+    ShowSettings(container);
 }
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)a shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)b {
     return YES;

@@ -13,8 +13,8 @@
 //  - 글 화면(WKWebView):           광고 요소를 display:none 하는 CSS 를 세 경로로 주입.
 // layoutSubviews 후킹 / 프레임 강제 변경 / contentInset 변경은 하지 않는다 (앱의 sticky 계산이 깨진다).
 //
-// 설정: CafeTweakSettings 의 "광고 제거"(CafeTweak.ads) / "글 화면 광고 숨기기"(CafeTweak.webAds) 스위치를 따른다.
-//       (없으면 둘 다 켜짐. 앱 시작 시 한 번 읽으므로 바꾼 뒤에는 앱을 다시 실행해야 한다.)
+// 설정: CafeTweakSettings 의 "광고 제거"(CafeTweak.ads) 스위치를 따른다.
+//       (네이티브 광고 및 글 화면/댓글 광고를 함께 제어. 없으면 켜짐. 앱 시작 시 한 번 읽으므로 바꾼 뒤에는 앱을 다시 실행해야 한다.)
 //
 // 진단 빌드: -DCNA_DIAG=1 로 컴파일하면 스크린샷을 찍을 때 현재 화면 정보를 클립보드로 복사한다.
 // 대상 클래스명은 앱 바이너리의 __objc_classname 에서 확인한 것만 사용한다.
@@ -816,9 +816,8 @@ __attribute__((constructor)) static void CafeNoAdsInit(void) {
     gAdCellClasses = [NSMutableArray array];
     gHookNote = [NSMutableString string];
     CTRegister(@"ads", @"0.9.0");
-    CTRegister(@"webAds", @"0.9.0");
-    BOOL adsOn = CTPrefOn(@"CafeTweak.ads"), webOn = CTPrefOn(@"CafeTweak.webAds");
-    HookSystemClasses(adsOn, webOn);
+    BOOL adsOn = CTPrefOn(@"CafeTweak.ads");
+    HookSystemClasses(adsOn, adsOn);
     NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
     if (adsOn) {
         // 앱 클래스가 아직 등록되지 않았을 수 있어 시점을 바꿔 여러 번 시도한다 (중복 적용은 막혀 있다).
