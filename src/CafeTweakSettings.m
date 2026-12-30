@@ -378,17 +378,10 @@ static NSArray<NSDictionary *> *Rows(void) {
 - (UITableViewCell *)tableView:(UITableView *)tv cellForRowAtIndexPath:(NSIndexPath *)ip {
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil];
     if (ip.section == 1) {
-        NSString *ver = [[NSUserDefaults standardUserDefaults] volatileDomainForName:kLoadedDomain][@"tabBar"];
         cell.textLabel.text = @"탭바 구성 편집";
         cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
-        if (ver) {
-            cell.detailTextLabel.text = @"카페홈은 고정, 나머지 탭 숨기기 및 순서 변경";
-            cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-        } else {
-            cell.textLabel.textColor = UIColor.secondaryLabelColor;
-            cell.detailTextLabel.text = @"CafeTabBar 가 설치되지 않음";
-            cell.selectionStyle = UITableViewCellSelectionStyleNone;
-        }
+        cell.detailTextLabel.text = @"카페홈은 고정, 나머지 탭 숨기기 및 순서 변경";
+        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
         return cell;
     }
     if (ip.section == 2) {
@@ -398,16 +391,14 @@ static NSArray<NSDictionary *> *Rows(void) {
         return cell;
     }
     NSDictionary *r = Rows()[ip.row];
-    NSString *ver = [[NSUserDefaults standardUserDefaults] volatileDomainForName:kLoadedDomain][r[@"mod"]];
     cell.selectionStyle = UITableViewCellSelectionStyleNone;
     cell.textLabel.text = r[@"title"];
     cell.detailTextLabel.numberOfLines = 0;
     cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
-    cell.detailTextLabel.text = ver ? [NSString stringWithFormat:@"%@\n설치됨 %@", r[@"detail"], ver]
-                                    : [NSString stringWithFormat:@"%@\n설치되지 않음", r[@"detail"]];
+    cell.detailTextLabel.text = r[@"detail"];
     UISwitch *sw = [[UISwitch alloc] init];
     sw.on = PrefOn(r[@"key"]);
-    sw.enabled = ver != nil;
+    sw.enabled = YES;
     sw.tag = ip.row;
     [sw addTarget:self action:@selector(toggled:) forControlEvents:UIControlEventValueChanged];
     cell.accessoryView = sw;
@@ -426,8 +417,6 @@ static NSArray<NSDictionary *> *Rows(void) {
 - (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip {
     [tv deselectRowAtIndexPath:ip animated:YES];
     if (ip.section == 1) {
-        NSString *ver = [[NSUserDefaults standardUserDefaults] volatileDomainForName:kLoadedDomain][@"tabBar"];
-        if (!ver) return;
         [self.navigationController pushViewController:[[CTTabBarEditorViewController alloc] init] animated:YES];
         return;
     }
