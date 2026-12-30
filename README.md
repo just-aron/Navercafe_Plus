@@ -1,31 +1,35 @@
 # NaverCafe Tweaks
 
-네이버 카페 iOS 앱(`com.nhncorp.navercafe`)용 독립 dylib 트윅 모음입니다.
-Substrate/Theos 없이 순수 Objective-C 런타임만 사용하며, GitHub Actions(`macos-latest`)에서 바로 `.dylib`로 빌드할 수 있습니다.
+네이버 카페 iOS 앱(`com.nhncorp.navercafe`)용 통합 트윅입니다.
+4개 모듈을 하나의 `NaverCafeTweaks.dylib`로 합쳐 빌드하고, `xz` 압축 방식의 `.deb` 패키지(Rootless / Rootful)도 함께 생성합니다.
 
-## 포함된 트윅
+## 포함된 기능
 
-| 파일 | 버전 | 설명 |
+| 모듈 | 버전 | 설명 |
 |------|------|------|
-| `CafeTweakSettings.dylib` | `0.2.0` | 메인 탭바의 **카페홈** 탭을 0.7초 길게 누르면 트윅 설정 화면을 엽니다. (탭바 구성 편집 화면 포함) |
-| `CafeNoAds.dylib` | `0.9.0` | 배너, 목록 사이 광고, 빈 공간, 카페홈 프로모션 배너 및 글 화면 웹뷰 광고를 숨기고 접습니다. |
-| `CafeLinkExternal.dylib` | `0.2.0` | 외부 링크(`*.naver.com` 제외)를 앱 내 웹뷰 대신 기본 브라우저로 엽니다. |
-| `CafeTabBar.dylib` | `0.1.0` | 하단 탭을 숨기거나 순서를 바꿉니다. **카페홈**(원본 0번 탭)은 항상 첫 번째 자리에 고정되며 숨길 수 없습니다. |
+| `CafeTweakSettings` | `0.2.0` | 메인 탭바의 **카페홈** 탭을 0.7초 길게 누르면 트윅 설정 화면을 엽니다. (탭바 구성 편집 화면 포함) |
+| `CafeNoAds` | `0.9.0` | 배너, 목록 사이 광고, 빈 공간, 카페홈 프로모션 배너 및 글 화면 웹뷰 광고를 숨기고 접습니다. |
+| `CafeLinkExternal` | `0.2.0` | 외부 링크(`*.naver.com` 제외)를 앱 내 웹뷰 대신 기본 브라우저로 엽니다. |
+| `CafeTabBar` | `0.1.0` | 하단 탭을 숨기거나 순서를 바꿉니다. **카페홈**(원본 0번 탭)은 항상 첫 번째 자리에 고정되며 숨길 수 없습니다. |
+
+## 빌드 결과물
+
+- `NaverCafeTweaks.dylib` — 사이드로딩 주입용 단일 통합 dylib
+- `NaverCafeTweaks_1.0.0_iphoneos-arm64.deb` — Rootless 탈옥용 (`xz` 압축, `/var/jb/Library/MobileSubstrate/DynamicLibraries/`)
+- `NaverCafeTweaks_1.0.0_iphoneos-arm.deb` — Rootful 탈옥용 (`xz` 압축, `/Library/MobileSubstrate/DynamicLibraries/`)
 
 ## GitHub Actions로 빌드하기
 
 1. 이 폴더의 내용을 GitHub 저장소에 푸시합니다.
 2. **자동 빌드**: `main` 브랜치에 push하거나 PR을 올리면 `.github/workflows/build.yml`이 실행됩니다.
 3. **수동 빌드**: GitHub 저장소 **Actions** → **Build NaverCafe Tweaks** → **Run workflow**에서 실행할 수 있습니다. (`diag` 옵션으로 `CafeNoAds` 진단 빌드 가능)
-4. 빌드가 끝나면 **Artifacts**에서 `NaverCafeTweaks`(`.dylib` 4개 + `NaverCafeTweaks.zip`)를 다운로드합니다.
+4. 빌드가 끝나면 **Artifacts**에서 `NaverCafeTweaks`(`NaverCafeTweaks.dylib` + `.deb` 2개)를 다운로드합니다.
 5. `v1.0.0` 같은 태그를 푸시하면 GitHub **Releases**에 파일이 자동 첨부됩니다.
 
-## IPA 주입 방법
+## 설치 및 주입 방법
 
-복호화된 네이버 카페 IPA(`com.nhncorp.navercafe-26.1214.0-decrypted.ipa` 등)에 빌드된 4개의 `.dylib` 파일을 주입합니다.
-
-- **Sideloadly**: Advanced Options → Inject dylibs/frameworks에서 4개 `.dylib` 추가
-- **ESign / Feather / Azule**: 앱 서명/패치 시 4개 `.dylib` 주입
+- **사이드로딩(IPA 주입)**: Sideloadly / ESign / Feather / Azule 등으로 복호화된 IPA에 `NaverCafeTweaks.dylib` 1개만 주입합니다.
+- **탈옥 기기**: 기기 환경에 맞는 `.deb` 파일(`iphoneos-arm64` Rootless 또는 `iphoneos-arm` Rootful)을 Sileo / Zebra 등으로 설치합니다.
 
 ## 사용 방법
 
