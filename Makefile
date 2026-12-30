@@ -5,7 +5,8 @@ BUILD_DIR := build
 SRC_DIR := src
 DIAG ?= 0
 
-COMMON_FLAGS := -arch $(ARCH) -mios-version-min=$(MIN_IOS) -fobjc-arc -O2 -Wall -Wextra -shared
+COMMON_FLAGS := -arch $(ARCH) -mios-version-min=$(MIN_IOS) -fobjc-arc -O2 -Wall -Wextra -Wno-unused-parameter -shared
+BASE_FRAMEWORKS := -framework UIKit -framework Foundation -framework CoreGraphics
 
 ifeq ($(DIAG),1)
 NOADS_EXTRA_FLAGS := -DCNA_DIAG=1
@@ -28,25 +29,25 @@ $(BUILD_DIR):
 
 $(BUILD_DIR)/CafeTweakSettings.dylib: $(SRC_DIR)/CafeTweakSettings.m | $(BUILD_DIR)
 	$(CC) $(COMMON_FLAGS) -install_name @rpath/CafeTweakSettings.dylib \
-		-framework UIKit -framework Foundation \
+		$(BASE_FRAMEWORKS) \
 		-o $@ $<
 	codesign --force --sign - $@
 
 $(BUILD_DIR)/CafeNoAds.dylib: $(SRC_DIR)/CafeNoAds.m | $(BUILD_DIR)
 	$(CC) $(COMMON_FLAGS) $(NOADS_EXTRA_FLAGS) -install_name @rpath/CafeNoAds.dylib \
-		-framework UIKit -framework Foundation -framework WebKit \
+		$(BASE_FRAMEWORKS) -framework WebKit \
 		-o $@ $<
 	codesign --force --sign - $@
 
 $(BUILD_DIR)/CafeLinkExternal.dylib: $(SRC_DIR)/CafeLinkExternal.m | $(BUILD_DIR)
 	$(CC) $(COMMON_FLAGS) -install_name @rpath/CafeLinkExternal.dylib \
-		-framework UIKit -framework Foundation -framework WebKit \
+		$(BASE_FRAMEWORKS) -framework WebKit \
 		-o $@ $<
 	codesign --force --sign - $@
 
 $(BUILD_DIR)/CafeTabBar.dylib: $(SRC_DIR)/CafeTabBar.m | $(BUILD_DIR)
 	$(CC) $(COMMON_FLAGS) -install_name @rpath/CafeTabBar.dylib \
-		-framework UIKit -framework Foundation \
+		$(BASE_FRAMEWORKS) \
 		-o $@ $<
 	codesign --force --sign - $@
 
