@@ -1,6 +1,9 @@
 name: Build NaverCafe Tweaks
 
 on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -15,7 +18,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-latest
 
     steps:
       - name: Checkout repository
@@ -24,27 +27,36 @@ jobs:
       - name: Show Xcode version
         run: xcodebuild -version
 
-      - name: Build tweaks
+      - name: Install dpkg
+        run: brew install dpkg
+
+      - name: Build combined dylib and xz deb packages
         run: |
           if [ "${{ inputs.diag }}" = "true" ]; then
-            make DIAG=1 package
+            make DIAG=1 all
           else
-            make package
+            make all
           fi
 
-      - name: Verify built dylibs
+      - name: Verify built dylib and deb packages
         run: |
           ls -lh build/
-          file build/*.dylib
-          otool -L build/*.dylib
+          file build/NaverCafeTweaks.dylib
+          otool -L build/NaverCafeTweaks.dylib
+          for f in build/*.deb; do
+            echo "=== $f ==="
+            ar t "$f"
+            dpkg-deb -I "$f"
+            dpkg-deb -c "$f"
+          done
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: NaverCafeTweaks
           path: |
-            build/*.dylib
-            build/NaverCafeTweaks.zip
+            build/NaverCafeTweaks.dylib
+            build/*.deb
           retention-days: 30
 
       - name: Publish GitHub Release
@@ -52,6 +64,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            build/*.dylib
-            build/NaverCafeTweaks.zip
+            build/NaverCafeTweaks.dylib
+            build/*.deb
           generate_release_notes: true
