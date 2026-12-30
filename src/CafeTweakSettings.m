@@ -55,6 +55,34 @@ static void Hook(Class cls, SEL sel, IMP imp) {
     }
 }
 
+// ---- 내비게이션 컨트롤러 (다크모드 지원) --------------------------------
+// 네이버 카페는 viewDidLoad 를 swizzle 해서 isEnabledDarkModeUsable 이 NO 인 VC 를 라이트 모드로 강제한다.
+
+@interface CTNavigationController : UINavigationController
+@property (nonatomic, assign) UIUserInterfaceStyle cafeStyle;
+@end
+
+@implementation CTNavigationController
+
+- (BOOL)isEnabledDarkModeUsable {
+    return YES;
+}
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    if (self.cafeStyle != UIUserInterfaceStyleUnspecified) {
+        self.overrideUserInterfaceStyle = self.cafeStyle;
+    }
+    UINavigationBarAppearance *appearance = [[UINavigationBarAppearance alloc] init];
+    [appearance configureWithDefaultBackground];
+    appearance.titleTextAttributes = @{NSForegroundColorAttributeName: UIColor.labelColor};
+    self.navigationBar.standardAppearance = appearance;
+    self.navigationBar.scrollEdgeAppearance = appearance;
+    self.navigationBar.compactAppearance = appearance;
+}
+
+@end
+
 // ---- 탭바 편집 화면 ----------------------------------------------------
 
 @interface CTTabBarEditorViewController : UITableViewController
@@ -68,8 +96,18 @@ static void Hook(Class cls, SEL sel, IMP imp) {
     return [super initWithStyle:UITableViewStyleInsetGrouped];
 }
 
+- (BOOL)isEnabledDarkModeUsable {
+    return YES;
+}
+
 - (void)viewDidLoad {
     [super viewDidLoad];
+    if ([self.navigationController isKindOfClass:[CTNavigationController class]]) {
+        UIUserInterfaceStyle style = ((CTNavigationController *)self.navigationController).cafeStyle;
+        if (style != UIUserInterfaceStyleUnspecified) {
+            self.overrideUserInterfaceStyle = style;
+        }
+    }
     self.title = @"탭바 구성 편집";
     self.tableView.editing = YES;
     self.tableView.allowsSelectionDuringEditing = YES;
@@ -298,9 +336,19 @@ static NSArray<NSDictionary *> *Rows(void) {
     return [super initWithStyle:UITableViewStyleInsetGrouped];
 }
 
+- (BOOL)isEnabledDarkModeUsable {
+    return YES;
+}
+
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = @"트윅 설정";
+    if ([self.navigationController isKindOfClass:[CTNavigationController class]]) {
+        UIUserInterfaceStyle style = ((CTNavigationController *)self.navigationController).cafeStyle;
+        if (style != UIUserInterfaceStyleUnspecified) {
+            self.overrideUserInterfaceStyle = style;
+        }
+    }
+    self.title = @"Navercafe Plus";
     self.navigationItem.rightBarButtonItem =
         [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemDone target:self action:@selector(done)];
 }
@@ -417,9 +465,11 @@ static UIViewController *TopViewController(void) {
 
 static UIUserInterfaceStyle CurrentCafeInterfaceStyle(UIView *container, UIViewController *top) {
     @try {
-        Class dmClass = NSClassFromString(@"DarkMode");
-        if (dmClass) {
-            NSArray<NSString *> *boolSels = @[@"isDarkMode", @"isDarkModeEnabled", @"isEnabledDarkMode"];
+        NSArray<NSString *> *dmNames = @[@"DarkMode", @"CafeUI.DarkMode", @"_TtC6CafeUI8DarkMode"];
+        NSArray<NSString *> *boolSels = @[@"isDarkMode", @"isDarkModeEnabled", @"isEnabledDarkMode"];
+        for (NSString *clsName in dmNames) {
+            Class dmClass = NSClassFromString(clsName);
+            if (!dmClass) continue;
             for (NSString *selName in boolSels) {
                 SEL sel = NSSelectorFromString(selName);
                 if ([dmClass respondsToSelector:sel]) {
@@ -451,6 +501,9 @@ static UIUserInterfaceStyle CurrentCafeInterfaceStyle(UIView *container, UIViewC
         return top.traitCollection.userInterfaceStyle;
     }
     UIWindow *win = container.window ?: top.view.window;
+    if (win.rootViewController && win.rootViewController.traitCollection.userInterfaceStyle != UIUserInterfaceStyleUnspecified) {
+        return win.rootViewController.traitCollection.userInterfaceStyle;
+    }
     if (win && win.overrideUserInterfaceStyle != UIUserInterfaceStyleUnspecified) {
         return win.overrideUserInterfaceStyle;
     }
@@ -461,8 +514,10 @@ static void ShowSettings(UIView *container) {
     if (gShowing) return;
     UIViewController *top = TopViewController();
     if (!top) return;
-    UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:[[CTSettingsViewController alloc] init]];
-    nav.overrideUserInterfaceStyle = CurrentCafeInterfaceStyle(container, top);
+    UIUserInterfaceStyle style = CurrentCafeInterfaceStyle(container, top);
+    CTNavigationController *nav = [[CTNavigationController alloc] initWithRootViewController:[[CTSettingsViewController alloc] init]];
+    nav.cafeStyle = style;
+    nav.overrideUserInterfaceStyle = style;
     gShowing = nav;
     [top presentViewController:nav animated:YES completion:nil];
 }

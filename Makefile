@@ -2,17 +2,17 @@ CC := xcrun -sdk iphoneos clang
 ARCH := arm64
 MIN_IOS := 15.0
 VERSION ?= 1.0.0
-PACKAGE_ID := com.local.navercafetweaks
+PACKAGE_ID := com.local.navercafeplus
 BUILD_DIR := build
 SRC_DIR := src
 DIAG ?= 0
 
-DYLIB_NAME := NaverCafeTweaks.dylib
-PLIST_NAME := NaverCafeTweaks.plist
+DYLIB_NAME := NavercafePlus.dylib
+PLIST_NAME := NavercafePlus.plist
 DYLIB := $(BUILD_DIR)/$(DYLIB_NAME)
 
-DEB_ROOTLESS := $(BUILD_DIR)/NaverCafeTweaks_$(VERSION)_iphoneos-arm64.deb
-DEB_ROOTFUL := $(BUILD_DIR)/NaverCafeTweaks_$(VERSION)_iphoneos-arm.deb
+DEB_ROOTLESS := $(BUILD_DIR)/NavercafePlus_$(VERSION)_iphoneos-arm64.deb
+DEB_ROOTFUL := $(BUILD_DIR)/NavercafePlus_$(VERSION)_iphoneos-arm.deb
 
 SOURCES := \
 	$(SRC_DIR)/CafeTweakSettings.m \
@@ -57,7 +57,7 @@ $(DEB_ROOTLESS): $(DYLIB) $(PLIST_NAME)
 	chmod 0755 $(BUILD_DIR)/pkg-rootless/DEBIAN
 	chmod 0755 $(BUILD_DIR)/pkg-rootless/var/jb/Library/MobileSubstrate/DynamicLibraries/$(DYLIB_NAME)
 	chmod 0644 $(BUILD_DIR)/pkg-rootless/var/jb/Library/MobileSubstrate/DynamicLibraries/$(PLIST_NAME)
-	printf 'Package: $(PACKAGE_ID)\nName: NaverCafeTweaks\nVersion: $(VERSION)\nArchitecture: iphoneos-arm64\nDescription: All-in-one tweak for Naver Cafe (ad removal, external links, tab bar editor, settings).\nMaintainer: NaverCafeTweaks\nAuthor: NaverCafeTweaks\nSection: Tweaks\nDepends: mobilesubstrate | ellekit\n\n' > $(BUILD_DIR)/pkg-rootless/DEBIAN/control
+	printf 'Package: $(PACKAGE_ID)\nName: Navercafe Plus\nVersion: $(VERSION)\nArchitecture: iphoneos-arm64\nDescription: All-in-one tweak for Naver Cafe (ad removal, external links, tab bar editor, settings).\nMaintainer: Navercafe Plus\nAuthor: Navercafe Plus\nSection: Tweaks\nDepends: mobilesubstrate | ellekit\n\n' > $(BUILD_DIR)/pkg-rootless/DEBIAN/control
 	chmod 0644 $(BUILD_DIR)/pkg-rootless/DEBIAN/control
 	dpkg-deb -Zxz --root-owner-group -b $(BUILD_DIR)/pkg-rootless $@
 
@@ -70,7 +70,7 @@ $(DEB_ROOTFUL): $(DYLIB) $(PLIST_NAME)
 	chmod 0755 $(BUILD_DIR)/pkg-rootful/DEBIAN
 	chmod 0755 $(BUILD_DIR)/pkg-rootful/Library/MobileSubstrate/DynamicLibraries/$(DYLIB_NAME)
 	chmod 0644 $(BUILD_DIR)/pkg-rootful/Library/MobileSubstrate/DynamicLibraries/$(PLIST_NAME)
-	printf 'Package: $(PACKAGE_ID)\nName: NaverCafeTweaks\nVersion: $(VERSION)\nArchitecture: iphoneos-arm\nDescription: All-in-one tweak for Naver Cafe (ad removal, external links, tab bar editor, settings).\nMaintainer: NaverCafeTweaks\nAuthor: NaverCafeTweaks\nSection: Tweaks\nDepends: mobilesubstrate | ellekit\n\n' > $(BUILD_DIR)/pkg-rootful/DEBIAN/control
+	printf 'Package: $(PACKAGE_ID)\nName: Navercafe Plus\nVersion: $(VERSION)\nArchitecture: iphoneos-arm\nDescription: All-in-one tweak for Naver Cafe (ad removal, external links, tab bar editor, settings).\nMaintainer: Navercafe Plus\nAuthor: Navercafe Plus\nSection: Tweaks\nDepends: mobilesubstrate | ellekit\n\n' > $(BUILD_DIR)/pkg-rootful/DEBIAN/control
 	chmod 0644 $(BUILD_DIR)/pkg-rootful/DEBIAN/control
 	dpkg-deb -Zxz --root-owner-group -b $(BUILD_DIR)/pkg-rootful $@
 
