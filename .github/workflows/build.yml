@@ -1,0 +1,57 @@
+name: Build NaverCafe Tweaks
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      diag:
+        description: 'Build CafeNoAds with diagnostics (-DCNA_DIAG=1)'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build tweaks
+        run: |
+          if [ "${{ inputs.diag }}" = "true" ]; then
+            make DIAG=1 package
+          else
+            make package
+          fi
+
+      - name: Verify built dylibs
+        run: |
+          ls -lh build/
+          file build/*.dylib
+          otool -L build/*.dylib
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: NaverCafeTweaks
+          path: |
+            build/*.dylib
+            build/NaverCafeTweaks.zip
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            build/*.dylib
+            build/NaverCafeTweaks.zip
+          generate_release_notes: true
